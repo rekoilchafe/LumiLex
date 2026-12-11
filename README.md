@@ -5,7 +5,7 @@
 Pick a language in **Language**, then type a word in Devanagari (`दिल`, `गाव`) or in English letters (`zindagi`, `paani`).
 
 - **Perfect rhymes** match the sound at the end of the word (मंज़िल / महफ़िल / मुश्किल).
-- **Near / slant rhymes** allow for vowel length, nukta and similar consonants.
+- **Near / slant rhymes** are grouped by how they match: sound-alike, cluster slant (बुद्ध · मुक्त · युद्ध: the same vowel before a similar consonant cluster), slant, assonance and consonance.
 - **Related concepts** returns words with a similar theme (love, nature, time…).
 - Hover over any word to see its romanized spelling, part of speech and English meaning. Click a word to search from it.
 

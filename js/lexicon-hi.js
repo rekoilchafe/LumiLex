@@ -518,3 +518,41 @@ window.LUMILEX_HI += `
 चाहत|chaahat|desire, affection|n|love
 राहत|raahat|relief, comfort|n|emotion
 `;
+window.LUMILEX_HI += `
+# vowel + consonant-cluster endings (slant rhymes like buddh / mukt / yuddh)
+बुद्ध|buddh|the Buddha; enlightened|n|faith
+युद्ध|yuddh|war, battle|n|action
+शुद्ध|shuddh|pure|adj|quality
+क्रुद्ध|kruddh|angry, enraged|adj|emotion
+विरुद्ध|viruddh|against, opposed|adv|idea
+मुक्त|mukt|free, liberated|adj|faith
+गुप्त|gupt|secret, hidden|adj|idea
+लुप्त|lupt|vanished, extinct|adj|quality
+सुप्त|supt|dormant, asleep|adj|quality
+तृप्त|tript|satisfied, content|adj|emotion
+भक्त|bhakt|devotee|n|faith
+रक्त|rakt|blood|n|body
+वक़्त|waqt|time|n|time
+सख़्त|sakht|strict, hard|adj|quality
+तख़्त|takht|throne|n|thing
+शक्त|shakt|powerful|adj|quality
+दर्द|dard|pain|n|emotion
+सर्द|sard|cold, chilly|adj|nature
+गर्द|gard|dust|n|nature
+मर्द|mard|man|n|people
+ज़र्द|zard|pale, yellow|adj|quality
+कष्ट|kasht|hardship, suffering|n|emotion
+नष्ट|nasht|destroyed|adj|action
+स्पष्ट|spasht|clear, explicit|adj|quality
+इष्ट|isht|desired; chosen deity|adj|faith
+मित्र|mitr|friend|n|people
+चित्र|chitr|picture|n|thing
+पवित्र|pavitr|holy, pure|adj|faith
+शस्त्र|shastr|weapon|n|thing
+वस्त्र|vastr|clothing|n|thing
+मस्त|mast|carefree, joyful|adj|emotion
+दोस्त|dost|friend|n|people
+व्यस्त|vyast|busy|adj|quality
+पस्त|past|exhausted, beaten|adj|emotion
+ज़बरदस्त|zabardast|tremendous|adj|quality
+`;

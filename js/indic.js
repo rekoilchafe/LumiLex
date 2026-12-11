@@ -17,7 +17,7 @@
     const VOWELS = new Set(['a','aa','i','ii','u','uu','ri','e','ai','o','au','O']);
     const isV = p => VOWELS.has(p.replace('~', ''));
 
-    function parseDeva(word) {
+    function parseDeva(word, lang) {
         const ch = [...word.normalize('NFC')];
         const ph = [];
         for (let k = 0; k < ch.length; k++) {
@@ -41,13 +41,16 @@
                 ph.push({ t: 'C', v: 'h' });
             }
         }
-        return schwaDelete(ph);
+        return schwaDelete(ph, lang);
     }
 
     // Drop the silent final "a" and medial schwas in VC_CV contexts (सपना → sapnaa)
-    function schwaDelete(ph) {
+    // Marathi keeps the final "a" after a consonant cluster (युद्ध = yuddha, मित्र = mitra); Hindi drops it.
+    function schwaDelete(ph, lang) {
         const vCount = ph.filter(p => p.t === 'V').length;
-        if (vCount > 1 && ph.length && ph[ph.length - 1].inh) ph.pop();
+        const n = ph.length;
+        const afterCluster = n >= 3 && ph[n - 2].t === 'C' && ph[n - 3].t === 'C';
+        if (vCount > 1 && n && ph[n - 1].inh && !(lang === 'mr' && afterCluster)) ph.pop();
         for (let i = ph.length - 2; i >= 2; i--) {
             const p = ph[i];
             if (p.inh && ph[i - 1].t === 'C' && ph[i - 2].t === 'V' &&
@@ -120,30 +123,44 @@
     const cls = p => CLASS[p] || p;
     const bare = v => (v ? v.replace('~', '') : v);
 
+    // Vowel + consonant-cluster signature: बुद्ध (u·d-dh), मुक्त (u·k-t), युद्ध (u·d-dh).
+    // A trailing short "a" is ignored so Marathi "buddha" and Hindi "buddh" compare the same.
+    function clusterSig(ph) {
+        let p = ph.slice();
+        if (p.length >= 3 && p[p.length - 1] === 'a' && !isV(p[p.length - 2]) && !isV(p[p.length - 3])) p.pop();
+        let i = p.length - 1, cons = [];
+        while (i >= 0 && !isV(p[i])) cons.unshift(p[i--]);
+        if (cons.length < 2 || i < 0) return null;
+        return { v: bare(COL[bare(p[i])] || bare(p[i])), last: cls(cons[cons.length - 1]), n: cons.length };
+    }
+
+    // Returns [score, kind] for near rhymes; kind labels the result group
     function nearScore(t, e, loose, looseTail) {
-        if (loose >= looseTail) return 60 + loose * 10;           // rhymes once length/nukta are ignored
+        if (loose >= looseTail) return [60 + loose * 10, 'loose'];  // rhymes once length/nukta are ignored
         const a = t.ph, b = e.ph;
-        if (!a.length || !b.length) return 0;
+        if (!a.length || !b.length) return [0];
+        const sa = clusterSig(a), sb = clusterSig(b);
+        if (sa && sb && sa.v === sb.v && sa.last === sb.last) return [50 + (sa.n === sb.n ? 5 : 0), 'cluster'];
         const aOpen = isV(a[a.length - 1]), bOpen = isV(b[b.length - 1]);
-        if (aOpen !== bOpen) return 0;
+        if (aOpen !== bOpen) return [0];
         const sameVowel = bare(lastVowel(a)) === bare(lastVowel(b));
         if (aOpen) {
-            if (!sameVowel) return 0;
+            if (!sameVowel) return [0];
             const onA = a[a.length - 2], onB = b[b.length - 2];
-            return 20 + (onA && onB && cls(onA) === cls(onB) ? 25 : 0);
+            return [20 + (onA && onB && cls(onA) === cls(onB) ? 25 : 0), 'assonance'];
         }
         const codaA = a[a.length - 1], codaB = b[b.length - 1];
-        if (sameVowel && cls(codaA) === cls(codaB)) return 40;
-        if (sameVowel) return 15;
-        if (codaA === codaB) return 10;                             // consonance
-        return 0;
+        if (sameVowel && cls(codaA) === cls(codaB)) return [40, 'slant'];
+        if (sameVowel) return [15, 'assonance'];
+        if (codaA === codaB) return [10, 'consonance'];
+        return [0];
     }
 
     function parseLexicon(text, lang) {
         return text.trim().split('\n').map(l => l.trim()).filter(l => l && !l.startsWith('#')).map(line => {
             const [rawWord, roman, meaning, pos, cat] = line.split('|').map(x => (x || '').trim());
             const word = rawWord.normalize('NFC');
-            const ph = parseDeva(word);
+            const ph = parseDeva(word, lang);
             return { word, roman, meaning, pos, cat, lang, ph, col: collapse(ph) };
         });
     }
@@ -171,7 +188,7 @@
             const n = q.normalize('NFC');
             const hit = lex.find(e => e.word === n);
             if (hit) return { entry: hit, ph: hit.ph, col: hit.col, roman: false };
-            const ph = parseDeva(n);
+            const ph = parseDeva(n, lang);
             return { entry: null, ph, col: collapse(ph), roman: false };
         }
         const r = normRoman(q);
@@ -210,9 +227,9 @@
             const perfect = t.roman ? loose >= looseTail : exact >= exactTail;
             if (mode === 'rel_nry') {
                 if (perfect) return;
-                const score = nearScore(t, e, loose, looseTail);
-                if (score <= 0) return;
-                results.push({ e, score, tier: score >= 60 ? 'high' : (score >= 30 ? 'med' : 'low') });
+                const [score, kind] = nearScore(t, e, loose, looseTail);
+                if (!score) return;
+                results.push({ e, score, kind, tier: score >= 60 ? 'high' : (score >= 30 ? 'med' : 'low') });
             } else {
                 if (!perfect) return;
                 const extra = t.roman ? loose - looseTail : exact - exactTail;

@@ -214,6 +214,7 @@
         .roman-sub { display: block; font-size: 0.7rem; color: var(--text-secondary); letter-spacing: 0.3px; margin-top: 1px; }
         .word-pill.indic { text-align: center; line-height: 1.25; }
         .meaning-tag { color: var(--text-secondary); font-style: italic; }
+        .kind-hint { display: block; margin-top: 0.3rem; text-transform: none; letter-spacing: 0; font-size: 0.8rem; color: rgba(255, 255, 255, 0.4); }
         .head-card { display: none; background: rgba(199, 210, 254, 0.06); border: 1px solid rgba(199, 210, 254, 0.18); border-radius: 16px; padding: 1rem 1.25rem; margin-bottom: 1.5rem; }
         .head-card .hw { font-size: 1.5rem; font-weight: 700; color: #fff; }
         .head-card .hr { color: var(--accent); margin-left: 0.5rem; font-size: 0.95rem; }
@@ -323,6 +324,14 @@
             return ({ n: 'Noun', v: 'Verb', adj: 'Adjective', adv: 'Adverb', pron: 'Pronoun', conj: 'Conjunction', intj: 'Interjection' })[pos] || pos;
         }
 
+        const NEAR_KINDS = {
+            loose:      { title: 'Sound-alike', hint: 'differs only in vowel length, nukta or ट/त-type letters' },
+            cluster:    { title: 'Cluster slant', hint: 'same vowel before a similar consonant cluster: बुद्ध · मुक्त · युद्ध' },
+            slant:      { title: 'Slant rhyme', hint: 'same vowel, similar final consonant' },
+            assonance:  { title: 'Assonance', hint: 'same final vowel sound' },
+            consonance: { title: 'Consonance', hint: 'same final consonant, different vowel' }
+        };
+
         // Renders Hindi/Marathi results from the built-in lexicon
         function renderIndic(rawInput, lang, searchMode, filterType, resultsDiv, loader) {
             const headCard = document.getElementById("headCard");
@@ -352,33 +361,42 @@
                 return;
             }
 
+            // Near rhymes are grouped by how they match; other modes by syllable count
+            const byKind = searchMode === 'rel_nry';
             const groups = {};
             items.forEach(r => {
-                const syl = window.LumiIndic.syllables(r.e.ph);
-                (groups[syl] = groups[syl] || []).push(r);
+                const key = byKind ? r.kind : window.LumiIndic.syllables(r.e.ph);
+                (groups[key] = groups[key] || []).push(r);
             });
+            const keys = byKind
+                ? Object.keys(NEAR_KINDS).filter(k => groups[k])
+                : Object.keys(groups).sort((a, b) => a - b);
 
             let delayIndex = 0;
-            Object.keys(groups).sort((a, b) => a - b).forEach(syl => {
+            keys.forEach(syl => {
                 const groupDiv = document.createElement("div");
                 groupDiv.className = "syllable-group animate-in";
                 groupDiv.style.animationDelay = `${delayIndex++ * 0.08}s`;
 
                 const title = document.createElement("div");
                 title.className = "syllable-title";
-                title.innerText = `${syl} Syllable${syl > 1 ? 's' : ''}`;
+                if (byKind) {
+                    title.innerHTML = `${NEAR_KINDS[syl].title} <span class="kind-hint">${NEAR_KINDS[syl].hint}</span>`;
+                } else {
+                    title.innerText = `${syl} Syllable${syl > 1 ? 's' : ''}`;
+                }
 
                 const wordGrid = document.createElement("div");
                 wordGrid.className = "word-grid";
 
-                groups[syl].forEach(({ e, tier }) => {
+                groups[syl].forEach(({ e, tier, kind }) => {
                     const pill = document.createElement("div");
                     pill.className = `word-pill indic has-def score-${tier}`;
                     pill.lang = lang;
                     pill.innerHTML = `${escapeHtml(e.word)}<span class="roman-sub">${escapeHtml(e.roman)}</span>`;
                     pill.addEventListener('mousemove', ev => {
                         tooltip.innerHTML = `<div class="tooltip-word">${escapeHtml(e.word)} <span class="meaning-tag">· ${escapeHtml(e.roman)}</span></div>
-                            <div class="def-item"><span class="pos-tag">${formatIndicPos(e.pos)}</span>: ${escapeHtml(e.meaning)}</div>`;
+                            <div class="def-item"><span class="pos-tag">${formatIndicPos(e.pos)}</span>: ${escapeHtml(e.meaning)}</div>${kind ? `<div class="def-item meaning-tag">${NEAR_KINDS[kind].title}</div>` : ''}`;
                         positionTooltip(ev);
                     });
                     pill.addEventListener('mouseleave', () => tooltip.style.display = 'none');

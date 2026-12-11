@@ -322,3 +322,34 @@ window.LUMILEX_MR = `
 बांधणी|baandhani|construction, build|n|action
 ओवी|ovi|ovi folk verse|n|music
 `;
+window.LUMILEX_MR += `
+# vowel + consonant-cluster endings (slant rhymes like buddha / mukta / yuddha)
+बुद्ध|buddha|the Buddha; enlightened|n|faith
+युद्ध|yuddha|war, battle|n|action
+शुद्ध|shuddha|pure; conscious|adj|quality
+क्रुद्ध|kruddha|enraged|adj|emotion
+विरुद्ध|viruddha|against|adv|idea
+मुक्त|mukta|free, liberated|adj|faith
+गुप्त|gupta|secret, hidden|adj|idea
+लुप्त|lupta|vanished|adj|quality
+सुप्त|supta|dormant|adj|quality
+तृप्त|trupta|content, satisfied|adj|emotion
+भक्त|bhakta|devotee|n|faith
+रक्त|rakta|blood|n|body
+शक्त|shakta|capable, strong|adj|quality
+सक्त|sakta|strict|adj|quality
+व्यक्त|vyakta|expressed|adj|idea
+कष्ट|kashta|hard work, toil|n|action
+नष्ट|nashta|destroyed|adj|action
+स्पष्ट|spashta|clear|adj|quality
+इष्ट|ishta|desirable; favoured deity|adj|faith
+मित्र|mitra|friend|n|people
+चित्र|chitra|picture|n|thing
+पवित्र|pavitra|holy|adj|faith
+शस्त्र|shastra|weapon|n|thing
+वस्त्र|vastra|garment|n|thing
+मस्त|masta|great, superb|adj|emotion
+व्यस्त|vyasta|busy|adj|quality
+स्वस्त|svasta|cheap|adj|quality
+दुरुस्त|durusta|repaired; correct|adj|quality
+`;
