@@ -136,7 +136,7 @@
 
     // Returns [score, kind] for near rhymes; kind labels the result group
     function nearScore(t, e, loose, looseTail) {
-        if (loose >= looseTail) return [60 + loose * 10, 'loose'];  // rhymes once length/nukta are ignored
+        if (loose >= looseTail) return [60 + Math.min(loose - looseTail, 2) * 10, 'loose'];  // rhymes once length/nukta are ignored
         const a = t.ph, b = e.ph;
         if (!a.length || !b.length) return [0];
         const sa = clusterSig(a), sb = clusterSig(b);
@@ -156,23 +156,56 @@
         return [0];
     }
 
-    function parseLexicon(text, lang) {
+    // Hinglish-style spelling for words that have no hand-written romanization
+    const ROM = { ii:'ee', uu:'oo', O:'o', T:'t', Th:'th', D:'d', Dh:'dh', N:'n', L:'l', Sh:'sh', x:'kh', G:'gh',
+        R:'r', Rh:'rh', ny:'n', ng:'n' };
+    function romanize(ph) {
+        let out = ph.map(p => {
+            const nasal = p.endsWith('~');
+            const base = nasal ? p.slice(0, -1) : p;
+            return (ROM[base] || base) + (nasal ? 'n' : '');
+        }).join('');
+        return out.replace(/ee$/, 'i').replace(/([^a])aa$/, '$1a');
+    }
+
+    // Lines: word|roman|meaning|pos|category|frequency-rank. Hand-curated words rank first.
+    function parseLexicon(text, lang, curated) {
         return text.trim().split('\n').map(l => l.trim()).filter(l => l && !l.startsWith('#')).map(line => {
-            const [rawWord, roman, meaning, pos, cat] = line.split('|').map(x => (x || '').trim());
+            const [rawWord, roman, meaning, pos, cat, rank] = line.split('|').map(x => (x || '').trim());
             const word = rawWord.normalize('NFC');
             const ph = parseDeva(word, lang);
-            return { word, roman, meaning, pos, cat, lang, ph, col: collapse(ph) };
+            return { word, roman: roman || romanize(ph), meaning, pos, cat, lang, ph, col: collapse(ph),
+                rank: curated ? 0 : (parseInt(rank, 10) || 999999) };
         });
     }
 
     const LEX = {};
     function lexicon(lang) {
         if (!LEX[lang]) {
-            const src = lang === 'hi' ? window.LUMILEX_HI : window.LUMILEX_MR;
+            const curated = lang === 'hi' ? window.LUMILEX_HI : window.LUMILEX_MR;
+            const extra = lang === 'hi' ? window.LUMILEX_HI_WIKT : window.LUMILEX_MR_WIKT;
             const seen = new Set();
-            LEX[lang] = parseLexicon(src || '', lang).filter(e => !seen.has(e.word) && seen.add(e.word));
+            LEX[lang] = parseLexicon(curated || '', lang, true).concat(parseLexicon(extra || '', lang, false))
+                .filter(e => !seen.has(e.word) && seen.add(e.word));
         }
         return LEX[lang];
+    }
+
+    // The big Wiktionary lists are loaded only when Hindi or Marathi is first used
+    const loading = {};
+    function ensureLoaded(lang) {
+        const key = lang === 'hi' ? 'LUMILEX_HI_WIKT' : 'LUMILEX_MR_WIKT';
+        if (window[key]) return Promise.resolve();
+        if (!loading[lang]) {
+            loading[lang] = new Promise(resolve => {
+                const el = document.createElement('script');
+                el.src = `js/lexicon-${lang}-wikt.js`;
+                el.onload = () => { delete LEX[lang]; resolve(); };
+                el.onerror = () => resolve();   // fall back to the curated list
+                document.head.appendChild(el);
+            });
+        }
+        return loading[lang];
     }
 
     const isDeva = s => /[ऀ-ॿ]/.test(s);
@@ -192,11 +225,14 @@
             return { entry: null, ph, col: collapse(ph), roman: false };
         }
         const r = normRoman(q);
+        // Prefer the most common word with that spelling (lexicon is curated-first, then by frequency)
         const hit = lex.find(e => normRoman(e.roman) === r);
         if (hit) return { entry: hit, ph: hit.ph, col: hit.col, roman: false };
         const ph = parseRoman(q);
         return { entry: null, ph, col: collapse(ph), roman: true };
     }
+
+    const byScore = (a, b) => b.score - a.score || a.e.rank - b.e.rank || a.e.word.localeCompare(b.e.word);
 
     function search(query, lang, mode) {
         const words = query.trim().split(/\s+/);
@@ -213,7 +249,7 @@
                 if (e.word === self || e.cat !== t.entry.cat) return;
                 results.push({ e, score: commonSuffix(t.col, e.col), tier: 'med' });
             });
-            results.sort((a, b) => b.score - a.score || a.e.word.localeCompare(b.e.word, lang));
+            results.sort(byScore);
             return { target, head: t.entry, results, tail: tailText(t.ph) };
         }
 
@@ -233,12 +269,13 @@
             } else {
                 if (!perfect) return;
                 const extra = t.roman ? loose - looseTail : exact - exactTail;
-                results.push({ e, score: 100 + (t.roman ? loose : exact) * 10, tier: extra >= 1 ? 'high' : 'med' });
+                // Reward one or two extra matching sounds, then let word frequency decide
+                results.push({ e, score: 100 + Math.min(extra, 2) * 10, tier: extra >= 1 ? 'high' : 'med' });
             }
         });
-        results.sort((a, b) => b.score - a.score || a.e.word.localeCompare(b.e.word, lang));
-        return { target, head: t.entry, results: results.slice(0, 250), tail: tailText(t.ph) };
+        results.sort(byScore);
+        return { target, head: t.entry, results: results.slice(0, 400), tail: tailText(t.ph) };
     }
 
-    window.LumiIndic = { search, lexicon, parseDeva, parseRoman, collapse, syllables, tailText };
+    window.LumiIndic = { search, lexicon, ensureLoaded, romanize, parseDeva, parseRoman, collapse, syllables, tailText };
 })();

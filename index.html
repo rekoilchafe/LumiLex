@@ -295,6 +295,7 @@
             const lang = currentLang();
             inputElement.placeholder = PLACEHOLDERS[lang];
             inputElement.lang = lang;
+            if (lang !== "en") window.LumiIndic.ensureLoaded(lang);
             const synLabel = document.getElementById("synLabel");
             const indic = lang !== "en";
             synLabel.classList.toggle("disabled", indic);
@@ -333,8 +334,9 @@
         };
 
         // Renders Hindi/Marathi results from the built-in lexicon
-        function renderIndic(rawInput, lang, searchMode, filterType, resultsDiv, loader) {
+        async function renderIndic(rawInput, lang, searchMode, filterType, resultsDiv, loader) {
             const headCard = document.getElementById("headCard");
+            await window.LumiIndic.ensureLoaded(lang);
             const out = window.LumiIndic.search(rawInput, lang, searchMode);
             const langName = lang === 'hi' ? 'Hindi' : 'Marathi';
 
@@ -460,7 +462,7 @@
             resultsDiv.innerHTML = "";
 
             if (lang !== "en") {
-                renderIndic(rawInput, lang, searchMode, filterType, resultsDiv, loader);
+                await renderIndic(rawInput, lang, searchMode, filterType, resultsDiv, loader);
                 return;
             }
             
